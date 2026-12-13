@@ -2234,3 +2234,60 @@ test('Tab accepts the current empty search placeholder without submitting or rep
   assert.equal(await page.evaluate(()=>!!HZ.P),false);
   await close(page);
 });
+
+test('Walk spotting scope magnifies terrain, marks the point in view, and restores the camera', async () => {
+  const page = await pageFor({width:390,height:844}, true);
+  await mapCoordinates(page);
+  await page.locator('#map-game').click();
+  await page.waitForFunction(() => terrainView.game?.active);
+  const scope = page.locator('#game-scope'), levels = page.locator('#game-scope-zoom');
+  const mark = page.locator('#game-target');
+  const camera = () => page.evaluate(() => {
+    const {focal, eye, forward} = terrainView.game.camera();
+    return {focal, eye, forward};
+  });
+  const normal = await camera();
+  await page.locator('#game-camera').click();
+  const shoulder = await camera();
+  await scope.click();
+  assert.equal(await levels.inputValue(), '2');
+  for (const level of [2, 4, 8]) {
+    await levels.selectOption(String(level));
+    const viewed = await camera();
+    assert.ok(Math.abs(viewed.focal / normal.focal - level) < 1e-6);
+    assert.deepEqual(viewed.eye, normal.eye);
+    assert.deepEqual(viewed.forward, normal.forward);
+  }
+  const viewedPoint = await page.evaluate(() => {
+    const {eye, forward} = terrainView.game.camera();
+    return gameRaycast(terrainView, eye, forward);
+  });
+  assert.ok(viewedPoint);
+  await mark.click();
+  const pin = () => page.evaluate(() => terrainPoint(terrainData, HZ.pinnedTarget.point));
+  const marked = await pin();
+  assert.ok(marked.every((v, i) => Math.abs(v - viewedPoint[i]) < 1e-8));
+  for (const size of [{width:320,height:568}, {width:568,height:320}, {width:844,height:390}]) {
+    await page.setViewportSize(size);
+    for (const control of [scope, levels, mark]) {
+      assert.ok(await control.evaluate(el => {
+        const r = el.getBoundingClientRect();
+        const hit = document.elementFromPoint(r.x + r.width/2, r.y + r.height/2);
+        return r.left >= 0 && r.top >= 0 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1 && el.contains(hit);
+      }), 'control visible and reachable at '+size.width);
+    }
+  }
+  await page.setViewportSize({width:390,height:844});
+  await scope.click();
+  assert.equal(await levels.isVisible(), false);
+  assert.deepEqual(await camera(), shoulder);
+  await scope.click();
+  await page.evaluate(() => { terrainView.game.tilt = -1.2; terrainView.dirty = true; });
+  await page.waitForFunction(() => document.querySelector('#game-target').disabled);
+  assert.deepEqual(await pin(), marked);
+  await page.locator('#game-exit').click();
+  await page.locator('#map-game').click();
+  await page.waitForFunction(() => terrainView.game.active);
+  assert.equal(await levels.isVisible(), false);
+  await close(page);
+});

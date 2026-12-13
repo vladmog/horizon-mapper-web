@@ -2299,3 +2299,22 @@ body.has-location #map-utilities button, #comparison-toolbar .seg { box-shadow: 
     bottom: auto;
   }
 }
+
+/* Walk's optical viewer shares the landscape pin and the existing look controls. */
+#game-controls .game-actions #game-scope { left: -6px; top: 56px; }
+#game-scope[aria-pressed="true"] { outline: 2px solid currentColor; }
+#game-scope-lens {
+  position: absolute; inset: 0; overflow: hidden; pointer-events: none;
+  background: radial-gradient(circle closest-side, transparent 94%, #0b101487 99%, #101418dc 100%);
+}
+#game-scope-lens:not([hidden]) ~ #game-reticle {
+  width: 7px; height: 7px; border: 1px solid white; box-shadow: 0 0 2px #111;
+}
+#game-scope-lens:not([hidden]) ~ #game-reticle::before,
+#game-scope-lens:not([hidden]) ~ #game-reticle::after,
+#game-laser-status:empty { display: none; }
+#game-scope-zoom {
+  position: absolute; top: max(16px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right));
+  min-height: 44px; padding: 4px 8px; border: 1px solid #999; border-radius: 8px;
+  color: white; background: #262626; pointer-events: auto; font: 13px var(--sans);
+}

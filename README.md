@@ -79,6 +79,10 @@ Map and Viewpoint entries retain a minimum eye height of 30 m and the usual
 5,000 m flight ceiling. Fly to Target arrives with the avatar’s eyes 30 m
 above the terrain at the marked point, regardless of the departure altitude.
 
+## Walk terrain scope
+
+Tap **Scope** in the right-hand Walk controls to inspect the terrain at **2×**, **4×**, or **8×**. Use **Mark point** to pin the landscape under the center dot. When the dot is over the sky, marking is disabled. Tap **Scope** again to return to your previous camera.
+
 ## Walk laser search
 
 Tap **Search** beside **Mark laser** to identify the laser’s current terrain hit.

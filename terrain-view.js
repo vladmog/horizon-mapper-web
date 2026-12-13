@@ -789,7 +789,7 @@ class TerrainView {
     gl.drawElements(gl.TRIANGLES,this.indexCount,gl.UNSIGNED_INT,0);
     window.projectAssets?.draw3D(this,{width:w,height:h,dpr});
     let drawForeground=null;
-    if(gameCamera) {
+    if(gameCamera && !(this.game.scopeZoom>1)) {
       const firstPerson=!this.game.thirdPerson;
       const handheld=gameLaserTool(this.game,this.model.radius,firstPerson ? camera.eye : [0,0,0]);
       let tool=handheld;
@@ -833,8 +833,8 @@ class TerrainView {
       }
       // Selected app targets share the same annotations in Game and orbit views.
       // The live laser remains a preview until the user places a target.
-      if(!target?.selected){drawForeground?.();return;}
     }
+    if(gameCamera && !target?.selected){drawForeground?.();return;}
     if(target?.selected && target.laserMarker) {
       gl.bindBuffer(gl.ARRAY_BUFFER,this.markerBuffer);
       gl.bufferData(gl.ARRAY_BUFFER,terrainBeacon(this.model,target.point,camera,h/dpr),gl.DYNAMIC_DRAW);

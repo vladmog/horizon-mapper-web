@@ -116,7 +116,7 @@ function walkFocalLength(width,height) {
 class TerrainGame {
   constructor(view) {
     this.view=view;this.active=false;this.keys=new Set();this.pointers=new Map();
-    this.thirdPerson=false;this.yaw=0;this.tilt=.24;this.phase=0;this.speed=0;this.flying=false;this.speedMultiplier=25;
+    this.scopeZoom=1;this.thirdPerson=false;this.yaw=0;this.tilt=.24;this.phase=0;this.speed=0;this.flying=false;this.speedMultiplier=25;
     this.bind();
   }
   start(position, bearing=0, camera=null, fromTerrain=false, startMarker=null) {
@@ -156,7 +156,7 @@ class TerrainGame {
     window.getSelection?.()?.removeAllRanges();
     this.flight=null;this.targetPlaced=false;this.active=true;this.lastTime=null;this.clearInput();this.view.dirty=true;
   }
-  stop() { this.observerModel=null;this.flight=null;this.active=false;this.clearInput();this.lastTime=null; }
+  stop() { this.scopeZoom=1;this.observerModel=null;this.flight=null;this.active=false;this.clearInput();this.lastTime=null; }
   clearInput() { this.keys.clear();this.pointers.clear();this.stick={x:0,y:0};this.resetStick?.();this.resetLook?.(); }
   relativeToStart() {
     const radius=this.view.model.radius;
@@ -310,8 +310,9 @@ class TerrainGame {
     if(moved>1e-8){this.heading=Math.atan2(-dx,-dz);this.phase+=moved*4;}
   }
   lookBy(dx,dy) {
-    this.yaw-=dx*.006;
-    this.tilt=Math.max(-1.45,Math.min(Math.max(1.45,this.tilt),this.tilt+dy*.006));
+    const sensitivity=.006/(this.scopeZoom || 1);
+    this.yaw-=dx*sensitivity;
+    this.tilt=Math.max(-1.45,Math.min(Math.max(1.45,this.tilt),this.tilt+dy*sensitivity));
     this.view.dirty=true;
   }
   aimCamera() {
@@ -327,6 +328,10 @@ class TerrainGame {
     return {eye,right,up,forward,focal,near:.05/radius,far:Math.max(4,eye[1]+4),halfHeight:0,groundElevation:gameGround(this.view,this.position[0],this.position[2])};
   }
   camera() {
+    if(this.scopeZoom>1) {
+      const camera=this.aimCamera();
+      return {...camera,focal:camera.focal*this.scopeZoom};
+    }
     if(!this.thirdPerson)return this.aimCamera();
     const camera=this.aimCamera(),radius=this.view.model.radius,target=camera.eye;
     // A shoulder camera at the original follow distance, measured in world metres. The person stays at
@@ -340,7 +345,18 @@ class TerrainGame {
     }
     return {...camera,eye,far:Math.max(4,eye[1]+4)};
   }
+  terrainReading() {
+    if(!(this.scopeZoom>1))return this.laser();
+    const camera=this.camera();
+    const key=[...camera.eye,...camera.forward].join('/');
+    if(this.scopeReading?.key!==key || this.scopeReading.mesh!==this.view.mesh) {
+      const hit=gameRaycast(this.view,camera.eye,camera.forward);
+      this.scopeReading={key,mesh:this.view.mesh,value:{camera,hit}};
+    }
+    return this.scopeReading.value;
+  }
   aimScreenPoint() {
+    if(this.scopeZoom>1)return {x:50,y:50,visible:true};
     const camera=this.camera(),laser=this.laser(),point=laser.hit || laser.end;
     const delta=point.map((v,i)=>v-camera.eye[i]);
     const dot=axis=>delta.reduce((sum,v,i)=>sum+v*axis[i],0),depth=dot(camera.forward);
